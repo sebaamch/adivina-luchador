@@ -101,7 +101,7 @@ export async function GET(request, { params }) {
         let isCreator = false;
         let isOpponent = false;
 
-               // Blind Top 5: autenticar creador o adversario.
+        // Blind Top 5: autenticar creador o adversario.
         if (challenge.format === "blind_top_5") {
             const authorization = request.headers.get("authorization");
             const token = authorization?.startsWith("Bearer ")
@@ -155,7 +155,24 @@ export async function GET(request, { params }) {
 
         if (itemsError) throw itemsError;
 
+
         const allItems = items || [];
+
+        // Obtener las pistas del desafío Luchador Secreto.
+        let clues = [];
+
+        if (challenge.format === "secret_wrestler") {
+            const { data: clueData, error: cluesError } =
+                await supabaseAdmin
+                    .from("custom_challenge_clues")
+                    .select("clue_text, position")
+                    .eq("challenge_id", challenge.id)
+                    .order("position", { ascending: true });
+
+            if (cluesError) throw cluesError;
+
+            clues = (clueData || []).map(item => item.clue_text);
+        }
 
         let publicItems = allItems;
         let wrestlerIds = [];
@@ -202,6 +219,7 @@ export async function GET(request, { params }) {
             }
         }
 
+
         let wrestlers = [];
 
         if (wrestlerIds.length > 0) {
@@ -226,7 +244,8 @@ export async function GET(request, { params }) {
         return NextResponse.json({
             challenge: {
                 ...publicChallenge,
-                status: currentStatus
+                status: currentStatus,
+                ...(challenge.format === "secret_wrestler" ? { clues } : {})
             },
             items: publicItems,
             wrestlers,

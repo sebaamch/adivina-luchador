@@ -458,6 +458,20 @@ export default function JugarDesafioPage() {
             setSelected(answer);
             setResult(data);
             setOptions([]);
+
+            // En Luchador Secreto, mostrar una pista adicional
+            // cuando la respuesta sea incorrecta.
+            if (
+                challenge?.format === "secret_wrestler" &&
+                !data.correct
+            ) {
+                setVisibleClueIndex((current) =>
+                    Math.min(
+                        current + 1,
+                        Math.max((challenge.clues?.length || 1) - 1, 0)
+                    )
+                );
+            }
         } catch (err) {
             setError(err.message);
         } finally {
@@ -1691,99 +1705,165 @@ export default function JugarDesafioPage() {
                             trata.
                         </p>
 
-                        <div className="challenge-clues">
-                            <h3>PISTAS</h3>
 
-                            {challenge.clues?.length > 0 ? (
-                                <ol>
-                                    {challenge.clues
-                                        .slice(0, visibleClueIndex + 1)
-                                        .map((clue, index) => (
-                                            <li key={index}>{clue}</li>
-                                        ))}
-                                </ol>
-                            ) : (
-                                <p>
-                                    Este desafío no tiene pistas configuradas.
+                        <div
+                            style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                                gap: 24,
+                                alignItems: "stretch",
+                                marginTop: 24,
+                            }}
+                        >
+                            {/* COLUMNA IZQUIERDA: PISTAS */}
+                            <div
+                                className="challenge-clues"
+                                style={{
+                                    padding: 24,
+                                    borderRadius: 16,
+                                    minHeight: 380,
+                                }}
+                            >
+                                <h2>PISTAS</h2>
+
+                                <p style={{ opacity: 0.7 }}>
+                                    Descubre quién es el luchador.
                                 </p>
-                            )}
+
+                                {challenge.clues?.length > 0 ? (
+                                    <ol style={{ paddingLeft: 24 }}>
+                                        {challenge.clues
+                                            .slice(0, visibleClueIndex + 1)
+                                            .map((clue, index) => (
+                                                <li
+                                                    key={index}
+                                                    style={{
+                                                        marginBottom: 18,
+                                                        fontSize: 17,
+                                                        lineHeight: 1.5,
+                                                    }}
+                                                >
+                                                    <strong>Pista {index + 1}:</strong> {clue}
+                                                </li>
+                                            ))}
+                                    </ol>
+                                ) : (
+                                    <p>No hay pistas configuradas.</p>
+                                )}
+
+                                <p style={{ marginTop: 24, opacity: 0.7 }}>
+                                    Pistas disponibles: {visibleClueIndex + 1} / {challenge.clues?.length || 0}
+                                </p>
+                            </div>
+
+                            {/* COLUMNA DERECHA: RESPUESTA */}
+                            <div
+                                style={{
+                                    padding: 24,
+                                    borderRadius: 16,
+                                    background: "var(--card-bg, #171717)",
+                                    border: "1px solid var(--border, #333)",
+                                    minHeight: 380,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "center",
+                                    textAlign: "center",
+                                }}
+                            >
+                                <h2>RESPUESTA</h2>
+
+                                {selected ? (
+                                    <>
+                                        <div
+                                            style={{
+                                                width: "100%",
+                                                maxWidth: 280,
+                                                height: 260,
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                margin: "16px auto",
+                                                overflow: "hidden",
+                                                borderRadius: 12,
+                                            }}
+                                        >
+                                            <SafeImage
+                                                src={img(selected)}
+                                                fallback="/wrestlers/default.svg"
+                                                alt={selected.name}
+                                                className="wrestler-image"
+                                                style={{
+                                                    width: "100%",
+                                                    height: "100%",
+                                                    objectFit: "contain",
+                                                }}
+                                            />
+                                        </div>
+
+                                        <h3>{selected.name}</h3>
+
+                                        {result && (
+                                            <div
+                                                className={
+                                                    result.correct
+                                                        ? "message success"
+                                                        : "message error"
+                                                }
+                                                style={{ width: "100%", marginTop: 12 }}
+                                            >
+                                                <h3>
+                                                    {result.correct
+                                                        ? "¡RESPUESTA CORRECTA!"
+                                                        : "RESPUESTA INCORRECTA"}
+                                                </h3>
+                                                <p>{result.message}</p>
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <div
+                                        style={{
+                                            flex: 1,
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            justifyContent: "center",
+                                            alignItems: "center",
+                                            opacity: 0.6,
+                                        }}
+                                    >
+                                        <div style={{ fontSize: 64 }}>?</div>
+                                        <p>Selecciona un luchador para descubrir si es el correcto.</p>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
-                        <h3>¿QUIÉN ES EL LUCHADOR?</h3>
+                        {/* BUSCADOR Y BOTÓN */}
+                        <div style={{ marginTop: 28 }}>
+                            <h3>¿QUIÉN ES EL LUCHADOR?</h3>
 
-                        <GuessSearch
-                            query={query}
-                            setQuery={handleQueryChange}
-                            options={options}
-                            choose={choose}
-                            disabled={checking || result?.correct}
-                            selected={selected}
-                            setSelected={setSelected}
-                            img={img}
-                            searching={searching}
-                        />
+                            <GuessSearch
+                                query={query}
+                                setQuery={setQuery}
+                                options={options}
+                                choose={choose}
+                                disabled={checking || result?.correct}
+                                selected={selected}
+                                setSelected={setSelected}
+                                img={img}
+                                searching={searching}
+                            />
 
-                        <button
-                            className="primary guess-submit"
-                            disabled={
-                                !selected ||
-                                checking ||
-                                result?.correct
-                            }
-                            onClick={() => checkAnswer()}
-                        >
-                            {checking
-                                ? "COMPROBANDO..."
-                                : "COMPROBAR RESPUESTA"}
-                        </button>
-
-                        {selected && (
-                            <div
-                                className="selected-preview"
-                                style={{ position: "relative" }}
+                            <button
+                                className="primary guess-submit"
+                                disabled={!selected || checking || result?.correct}
+                                onClick={() => checkAnswer()}
                             >
-                                <button
-                                    type="button"
-                                    aria-label="Quitar luchador seleccionado"
-                                    disabled={
-                                        checking || result?.correct
-                                    }
-                                    onClick={() => {
-                                        setSelected(null);
-                                        setQuery("");
-                                        setOptions([]);
-                                        setResult(null);
-                                    }}
-                                    style={{
-                                        position: "absolute",
-                                        top: 8,
-                                        right: 8,
-                                        width: 30,
-                                        height: 30,
-                                        border: "none",
-                                        borderRadius: "50%",
-                                        background: "#dc2626",
-                                        color: "#fff",
-                                        fontSize: 20,
-                                        cursor: "pointer",
-                                    }}
-                                >
-                                    ×
-                                </button>
+                                {checking ? "COMPROBANDO..." : "COMPROBAR RESPUESTA"}
+                            </button>
+                        </div>
 
-                                <SafeImage
-                                    src={img(selected)}
-                                    fallback="/wrestlers/default.svg"
-                                    alt={selected.name}
-                                    className="wrestler-image"
-                                />
 
-                                <div>
-                                    <strong>{selected.name}</strong>
-                                    <small>Luchador seleccionado</small>
-                                </div>
-                            </div>
-                        )}
 
                         {result && (
                             <div
@@ -1896,6 +1976,7 @@ function SafeImage({
     fallback,
     alt = "",
     className = "wrestler-image",
+    style,
 }) {
     const [url, setUrl] = useState(src || fallback);
 
@@ -1907,12 +1988,7 @@ function SafeImage({
             className={className}
             src={url}
             alt={alt}
-            style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-                objectPosition: "center",
-            }}
+            style={style}
             onError={() => {
                 if (url !== fallback) {
                     setUrl(fallback);
